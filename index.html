@@ -25,7 +25,7 @@ input,select{width:100%;padding:11px;border:1px solid #e7e5e4;border-radius:12px
 .item h3{margin:0 0 4px;font-size:18px;padding-right:110px}.meta{color:#57534e;font-size:14px;line-height:1.65}
 .badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;margin-right:5px}
 .badge.green{background:#dcfce7;color:#166534}.badge.red{background:#fee2e2;color:#991b1b}.badge.grey{background:#e7e5e4;color:#57534e}
-.amt{float:right;font-size:20px;font-weight:800;color:#b45309}
+.amt.fail{color:#a8a29e;text-decoration:line-through}.amt{float:right;font-size:20px;font-weight:800;color:#b45309}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#292524;color:#fff;padding:10px 16px;border-radius:999px;display:none;z-index:9;max-width:92vw;text-align:center}
 .empty{text-align:center;color:#a8a29e;padding:34px}
 </style></head><body><div class="wrap">
@@ -50,6 +50,7 @@ input,select{width:100%;padding:11px;border:1px solid #e7e5e4;border-radius:12px
 <div class="card"><span>進行中</span><b id="active">—</b></div>
 <div class="card"><span>60 日內要取消</span><b id="soon">—</b></div>
 <div class="card"><span>冷河完咗可再申請</span><b id="ready">—</b></div>
+<div class="card"><span>Fail／攞唔到</span><b id="failed">—</b></div>
 </div>
 <div class="chips" id="chips"></div>
 <div class="row"><input id="q" placeholder="搜尋銀行／產品／禮品" oninput="render()">
@@ -59,7 +60,7 @@ input,select{width:100%;padding:11px;border:1px solid #e7e5e4;border-radius:12px
 </div>
 <div id="toast"></div>
 <script>
-const SEED=[{"id": 1, "bank": "渣打", "product": "優先理財服務", "applied_ym": "2024-01", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 2, "bank": "恒生", "product": "enJoy 卡", "applied_ym": "2023-04", "cancel_ym": "2026-06", "cooling_end_ym": "2027-08", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 3, "bank": "Citiban", "product": "Cash back", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 4, "bank": "Citiban", "product": "Premiums Miles", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 5, "bank": "Citiban", "product": "Rewards", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 6, "bank": "渣打", "product": "優先理財CX", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-01", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 7, "bank": "HSBC", "product": "Red", "applied_ym": "2025-06", "cancel_ym": "2026-11", "cooling_end_ym": "2028-01", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 8, "bank": "長橋", "product": "證券戶口", "applied_ym": "2025-10", "cancel_ym": "2026-11", "cooling_end_ym": "2027-12", "cancelled": true, "gift_amount": 2100, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 9, "bank": "HSBC", "product": "Everymiles", "applied_ym": "2025-11", "cancel_ym": "2026-11", "cooling_end_ym": "2028-01", "cancelled": true, "gift_amount": 200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 10, "bank": "sim", "product": "sim Credit Card", "applied_ym": "2026-01", "cancel_ym": "2027-02", "cooling_end_ym": "2028-03", "cancelled": false, "gift_amount": 1200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 11, "bank": "CNCBI", "product": "信銀國際 Motion", "applied_ym": "2026-01", "cancel_ym": "2027-02", "cooling_end_ym": "2028-03", "cancelled": false, "gift_amount": 1400, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 12, "bank": "DBS", "product": "Black World MC", "applied_ym": "2026-02", "cancel_ym": "2027-03", "cooling_end_ym": "2028-04", "cancelled": false, "gift_amount": 1200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 13, "bank": "Webull", "product": "證券戶口", "applied_ym": "2026-02", "cancel_ym": "2027-03", "cooling_end_ym": "2028-04", "cancelled": false, "gift_amount": 1600, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 14, "bank": "DBS", "product": "Eminent VS", "applied_ym": "2026-06", "cancel_ym": "2027-07", "cooling_end_ym": "2028-08", "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 15, "bank": "HSBC", "product": "easy", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 380, "gift": "Stanley 杯", "claimed": true, "note": ""}, {"id": 16, "bank": "HSBC", "product": "匯財金卡", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 700, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 17, "bank": "HSBC", "product": "Pulse銀聯雙幣", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 1000, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 18, "bank": "富途", "product": "證券戶口", "applied_ym": "2026-07", "cancel_ym": "2027-08", "cooling_end_ym": "2028-09", "cancelled": false, "gift_amount": 1300, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 19, "bank": "AE", "product": "AE Explorer", "applied_ym": "2026-07", "cancel_ym": "2027-08", "cooling_end_ym": "2028-09", "cancelled": false, "gift_amount": 500, "gift": "簽帳回贈", "claimed": false, "note": ""}, {"id": 20, "bank": "Mox", "product": "銀行戶口", "applied_ym": "2026-08", "cancel_ym": "2027-09", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 2500, "gift": "現金回贈", "claimed": true, "note": ""}, {"id": 21, "bank": "方德", "product": "證券戶口", "applied_ym": "2026-10", "cancel_ym": "2027-11", "cooling_end_ym": "2028-12", "cancelled": false, "gift_amount": 1800, "gift": "惠康現金券", "claimed": false, "note": "1000禮券+800現金回贈（原表截斷，待核對）"}, {"id": 22, "bank": "大象銀行", "product": "銀行戶口", "applied_ym": "2026-12", "cancel_ym": "2028-01", "cooling_end_ym": "2029-02", "cancelled": false, "gift_amount": 1220.22, "gift": "現金回贈", "claimed": false, "note": "Mr Miles 包括成功入金並留存有10…（原表截斷，待核對）"}, {"id": 23, "bank": "HSBC", "product": "Visa Signature", "applied_ym": null, "cancel_ym": null, "cooling_end_ym": null, "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": "長期持有"}, {"id": 24, "bank": "Citiban", "product": "八達通", "applied_ym": null, "cancel_ym": null, "cooling_end_ym": null, "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": "長期持有"}];
+const SEED=[{"id": 1, "bank": "渣打", "product": "優先理財服務", "applied_ym": "2024-01", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 2, "bank": "恒生", "product": "enJoy 卡", "applied_ym": "2023-04", "cancel_ym": "2026-06", "cooling_end_ym": "2027-08", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 3, "bank": "Citiban", "product": "Cash back", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 4, "bank": "Citiban", "product": "Premiums Miles", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 5, "bank": "Citiban", "product": "Rewards", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 6, "bank": "渣打", "product": "優先理財CX", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-01", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 7, "bank": "HSBC", "product": "Red", "applied_ym": "2025-06", "cancel_ym": "2026-11", "cooling_end_ym": "2028-01", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 8, "bank": "長橋", "product": "證券戶口", "applied_ym": "2025-10", "cancel_ym": "2026-11", "cooling_end_ym": "2027-12", "cancelled": true, "gift_amount": 2100, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 9, "bank": "HSBC", "product": "Everymiles", "applied_ym": "2025-11", "cancel_ym": "2026-11", "cooling_end_ym": "2028-01", "cancelled": true, "gift_amount": 200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 10, "bank": "sim", "product": "sim Credit Card", "applied_ym": "2026-01", "cancel_ym": "2027-02", "cooling_end_ym": "2028-03", "cancelled": false, "gift_amount": 1200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 11, "bank": "CNCBI", "product": "信銀國際 Motion", "applied_ym": "2026-01", "cancel_ym": "2027-02", "cooling_end_ym": "2028-03", "cancelled": false, "gift_amount": 1400, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 12, "bank": "DBS", "product": "Black World MC", "applied_ym": "2026-02", "cancel_ym": "2027-03", "cooling_end_ym": "2028-04", "cancelled": false, "gift_amount": 1200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 13, "bank": "Webull", "product": "證券戶口", "applied_ym": "2026-02", "cancel_ym": "2027-03", "cooling_end_ym": "2028-04", "cancelled": false, "gift_amount": 1600, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 14, "bank": "DBS", "product": "Eminent VS", "applied_ym": "2026-06", "cancel_ym": "2027-07", "cooling_end_ym": "2028-08", "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 15, "bank": "HSBC", "product": "easy", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 380, "gift": "Stanley 杯", "claimed": true, "note": ""}, {"id": 16, "bank": "HSBC", "product": "匯財金卡", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 700, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 17, "bank": "HSBC", "product": "Pulse銀聯雙幣", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 1000, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 18, "bank": "富途", "product": "證券戶口", "applied_ym": "2026-07", "cancel_ym": "2027-08", "cooling_end_ym": "2028-09", "cancelled": false, "gift_amount": 1300, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 19, "bank": "AE", "product": "AE Explorer", "applied_ym": "2026-07", "cancel_ym": "2027-08", "cooling_end_ym": "2028-09", "cancelled": false, "gift_amount": 500, "gift": "簽帳回贈", "claimed": "fail", "note": "…只入到公廁lounge（原表截斷，待核對）"}, {"id": 20, "bank": "Mox", "product": "銀行戶口", "applied_ym": "2026-08", "cancel_ym": "2027-09", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 2500, "gift": "現金回贈", "claimed": true, "note": ""}, {"id": 21, "bank": "方德", "product": "證券戶口", "applied_ym": "2026-10", "cancel_ym": "2027-11", "cooling_end_ym": "2028-12", "cancelled": false, "gift_amount": 1800, "gift": "惠康現金券", "claimed": false, "note": "1000禮券+800現金回贈"}, {"id": 22, "bank": "大象銀行", "product": "銀行戶口", "applied_ym": "2026-12", "cancel_ym": "2028-01", "cooling_end_ym": "2029-02", "cancelled": false, "gift_amount": 1220.22, "gift": "現金回贈", "claimed": true, "note": "Mr Miles 包括成功入金並留存有100里賞金（原表截斷，待核對）"}, {"id": 23, "bank": "HSBC", "product": "Visa Signature", "applied_ym": null, "cancel_ym": null, "cooling_end_ym": null, "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": "長期持有"}, {"id": 24, "bank": "Citiban", "product": "八達通", "applied_ym": null, "cancel_ym": null, "cooling_end_ym": null, "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": "長期持有"}];
 let items=[],filter="全部",hide=false,demo=true;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -150,6 +151,12 @@ function parseBool(c){
  if(!s||s==="-"||s==="—"||s.startsWith("未"))return false;
  return /[✓✔☑●]/.test(s)||/^(已|是|yes|y|true|1|x)$/i.test(s);
 }
+function parseClaimed(c){
+ if(!c)return false;
+ const s=cellText(c);
+ if(/fail|失敗|攞唔到|拎唔到/i.test(s))return "fail";
+ return parseBool(c);
+}
 function parseAmount(c){
  if(!c)return null;
  if(typeof c.v==="number")return c.v;
@@ -183,7 +190,7 @@ function parseGviz(data){
    applied_ym:parseYM(c[col.applied]),cancel_ym:parseYM(c[col.cancel]),
    cooling_end_ym:parseYM(c[col.cooling]),cancelled:parseBool(c[col.cancelled]),
    gift_amount:parseAmount(c[col.amount]),gift:cellText(c[col.gift]),
-   claimed:parseBool(c[col.claimed]),note:cellText(c[col.note])});
+   claimed:parseClaimed(c[col.claimed]),note:cellText(c[col.note])});
  }
  if(!out.length)throw new Error("Empty");
  return out;
@@ -191,27 +198,29 @@ function parseGviz(data){
 
 /* ---- render ---- */
 function render(){
- const claimed=items.filter(r=>r.claimed).reduce((s,r)=>s+Number(r.gift_amount||0),0);
- const un=items.filter(r=>!r.claimed&&r.gift_amount).reduce((s,r)=>s+Number(r.gift_amount),0);
+ const claimed=items.filter(r=>r.claimed===true).reduce((s,r)=>s+Number(r.gift_amount||0),0);
+ const un=items.filter(r=>r.claimed!==true&&r.claimed!=="fail"&&r.gift_amount).reduce((s,r)=>s+Number(r.gift_amount),0);
  $("claimedTotal").textContent=money(claimed);
  $("heroSub").textContent="全部迎新總值 "+money(items.reduce((s,r)=>s+Number(r.gift_amount||0),0))+" · 共 "+items.length+" 項";
  $("unclaimed").textContent=money(un);
  $("active").textContent=items.filter(r=>["進行中","待取消"].includes(status(r))).length+" 項";
  $("soon").textContent=items.filter(r=>status(r)==="待取消").length+" 項";
  $("ready").textContent=items.filter(r=>status(r)==="可再申請").length+" 項";
- const cats=["全部","進行中","待取消","冷河中","可再申請","長期持有","未領取"];
+ const fails=items.filter(r=>r.claimed==="fail");
+ $("failed").textContent=fails.length+" 項"+(fails.length?" · "+money(fails.reduce((s,r)=>s+Number(r.gift_amount||0),0)):"");
+ const cats=["全部","進行中","待取消","冷河中","可再申請","長期持有","未領取","Fail"];
  $("chips").innerHTML=cats.map(c=>`<button class="chip ${filter===c?"on":""}" onclick="filter='${c}';render()">${c}</button>`).join("");
  const q=$("q").value.trim().toLowerCase(),key=$("sort").value;
- let list=items.filter(r=>(filter==="全部"||status(r)===filter||(filter==="未領取"&&!r.claimed&&r.gift_amount))
+ let list=items.filter(r=>(filter==="全部"||status(r)===filter||(filter==="未領取"&&r.claimed!==true&&r.claimed!=="fail"&&r.gift_amount)||(filter==="Fail"&&r.claimed==="fail"))
    &&(!q||(r.bank+r.product+r.gift+r.note).toLowerCase().includes(q)));
  const k={cancel:"cancel_ym",cooling:"cooling_end_ym",applied:"applied_ym"}[key];
  list=list.slice().sort((a,b)=>key==="amount"?Number(b.gift_amount||0)-Number(a.gift_amount||0)
    :String(a[k]||"9999").localeCompare(String(b[k]||"9999")));
  $("list").innerHTML=list.length?list.map(r=>{const s=status(r);
   const cls=s==="可再申請"?"green":s==="待取消"?"red":s==="長期持有"?"grey":"";
-  return `<div class="item">${r.gift_amount?`<div class="amt mono">${money(r.gift_amount)}</div>`:""}
+  return `<div class="item">${r.gift_amount?`<div class="amt mono ${r.claimed==="fail"?"fail":""}">${money(r.gift_amount)}</div>`:""}
   <h3>${esc(r.bank)} · ${esc(r.product)}</h3><span class="badge ${cls}">${s}</span>
-  ${r.claimed?'<span class="badge green">已領取</span>':r.gift_amount?'<span class="badge red">未領取</span>':""}
+  ${r.claimed==="fail"?'<span class="badge red">Fail／攞唔到</span>':r.claimed?'<span class="badge green">已領取</span>':r.gift_amount?'<span class="badge red">未領取</span>':""}
   <div class="meta">申請 ${ym(r.applied_ym)} · 取消 ${ym(r.cancel_ym)} · 冷河結束 ${ym(r.cooling_end_ym)}
   ${r.gift?`<br>禮品：${esc(r.gift)}`:""}${r.note?`<br>備註：${esc(r.note)}`:""}</div></div>`}).join("")
   :'<div class="empty">冇符合嘅申請</div>';
