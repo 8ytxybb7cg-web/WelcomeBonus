@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="zh-Hant-HK"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>迎新管家</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="theme-color" content="#b45309"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="迎新管家">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#f6f1e7;color:#292524}
+.wrap{max-width:760px;margin:auto;padding:16px 14px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:26px;margin:6px 0}.sub{color:#78716c;font-size:13px}
+button{border:0;border-radius:999px;padding:9px 14px;background:#fff;color:#92400e;font-weight:600;box-shadow:0 1px 4px #0001;cursor:pointer}
+.hbtns{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.hero{background:linear-gradient(135deg,#92400e,#d97706);color:#fff;border-radius:22px;padding:20px;margin:14px 0}
+.hero .big{font-size:36px;font-weight:800}.mono{font-variant-numeric:tabular-nums;font-feature-settings:"liga" 0,"calt" 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 5px #0001}
+.card b{font-size:22px;display:block}.card span{color:#78716c;font-size:13px}
+.setup{background:#fff7ed;border:1px solid #fed7aa;border-radius:18px;padding:16px;margin:14px 0;line-height:1.6;font-size:14px}
+.setup h2{margin:0 0 6px;font-size:18px}.setup .row{margin-top:10px}
+.demoBanner{background:#fef3c7;color:#92400e;border-radius:12px;padding:9px 13px;font-size:13px;font-weight:700;margin:10px 0}
+.chips{display:flex;gap:8px;overflow:auto;padding:14px 0 6px}.chip{white-space:nowrap}.chip.on{background:#d97706;color:#fff}
+input,select{width:100%;padding:11px;border:1px solid #e7e5e4;border-radius:12px;font-size:16px;background:#fff;min-width:0;max-width:100%}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row button{flex:0 0 auto;background:#d97706;color:#fff}
+.item{background:#fff;border-radius:18px;padding:15px;margin:10px 0;box-shadow:0 1px 5px #0001}
+.item h3{margin:0 0 4px;font-size:18px;padding-right:110px}.meta{color:#57534e;font-size:14px;line-height:1.65}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;margin-right:5px}
+.badge.green{background:#dcfce7;color:#166534}.badge.red{background:#fee2e2;color:#991b1b}.badge.grey{background:#e7e5e4;color:#57534e}
+.amt{float:right;font-size:20px;font-weight:800;color:#b45309}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#292524;color:#fff;padding:10px 16px;border-radius:999px;display:none;z-index:9;max-width:92vw;text-align:center}
+.empty{text-align:center;color:#a8a29e;padding:34px}
+</style></head><body><div class="wrap">
+<header><div><h1>🎁 迎新管家</h1><div class="sub" id="mode">載入緊…</div></div>
+<div class="hbtns"><button id="hideBtn" onclick="toggleHide()">隱藏金額</button>
+<button onclick="refresh()">↻ 更新</button></div></header>
+
+<div class="setup" id="setupCard" hidden>
+<h2>連接你張 Google Sheet</h2>
+呢個 app 淨係方便睇，唔會改你啲資料；更新照返去 Google Sheet 改就得。<br>
+1. 喺 Sheet 撳 Share，設定 <b>Anyone with the link → Viewer</b>（唔使 Editor）<br>
+2. 複製連結貼喺下面，撳連接。連結只會存喺呢部機，唔會上傳。
+<div class="row"><input id="sheetLink" placeholder="貼上 Google Sheet 分享連結">
+<button onclick="saveSheet()">連接</button></div>
+</div>
+<div class="demoBanner" id="demoBanner" hidden>示範資料 · 未連接 Google Sheet（連接後會顯示你張表嘅真資料）</div>
+
+<div class="hero"><div>已領取迎新總值</div><div class="big mono" id="claimedTotal">—</div>
+<div id="heroSub"></div></div>
+<div class="grid">
+<div class="card"><span>未領取</span><b class="mono" id="unclaimed">—</b></div>
+<div class="card"><span>進行中</span><b id="active">—</b></div>
+<div class="card"><span>60 日內要取消</span><b id="soon">—</b></div>
+<div class="card"><span>冷河完咗可再申請</span><b id="ready">—</b></div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="row"><input id="q" placeholder="搜尋銀行／產品／禮品" oninput="render()">
+<select id="sort" onchange="render()"><option value="cancel">按取消日</option><option value="cooling">按冷河結束</option><option value="applied">按申請日</option><option value="amount">按禮品金額</option></select></div>
+<div id="list"></div>
+<div style="text-align:center;margin-top:18px"><button onclick="changeSheet()">換一張 Sheet</button></div>
+</div>
+<div id="toast"></div>
+<script>
+const SEED=[{"id": 1, "bank": "渣打", "product": "優先理財服務", "applied_ym": "2024-01", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 2, "bank": "恒生", "product": "enJoy 卡", "applied_ym": "2023-04", "cancel_ym": "2026-06", "cooling_end_ym": "2027-08", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 3, "bank": "Citiban", "product": "Cash back", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 4, "bank": "Citiban", "product": "Premiums Miles", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 5, "bank": "Citiban", "product": "Rewards", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-07", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 6, "bank": "渣打", "product": "優先理財CX", "applied_ym": "2025-05", "cancel_ym": "2026-06", "cooling_end_ym": "2027-01", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 7, "bank": "HSBC", "product": "Red", "applied_ym": "2025-06", "cancel_ym": "2026-11", "cooling_end_ym": "2028-01", "cancelled": true, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 8, "bank": "長橋", "product": "證券戶口", "applied_ym": "2025-10", "cancel_ym": "2026-11", "cooling_end_ym": "2027-12", "cancelled": true, "gift_amount": 2100, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 9, "bank": "HSBC", "product": "Everymiles", "applied_ym": "2025-11", "cancel_ym": "2026-11", "cooling_end_ym": "2028-01", "cancelled": true, "gift_amount": 200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 10, "bank": "sim", "product": "sim Credit Card", "applied_ym": "2026-01", "cancel_ym": "2027-02", "cooling_end_ym": "2028-03", "cancelled": false, "gift_amount": 1200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 11, "bank": "CNCBI", "product": "信銀國際 Motion", "applied_ym": "2026-01", "cancel_ym": "2027-02", "cooling_end_ym": "2028-03", "cancelled": false, "gift_amount": 1400, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 12, "bank": "DBS", "product": "Black World MC", "applied_ym": "2026-02", "cancel_ym": "2027-03", "cooling_end_ym": "2028-04", "cancelled": false, "gift_amount": 1200, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 13, "bank": "Webull", "product": "證券戶口", "applied_ym": "2026-02", "cancel_ym": "2027-03", "cooling_end_ym": "2028-04", "cancelled": false, "gift_amount": 1600, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 14, "bank": "DBS", "product": "Eminent VS", "applied_ym": "2026-06", "cancel_ym": "2027-07", "cooling_end_ym": "2028-08", "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": ""}, {"id": 15, "bank": "HSBC", "product": "easy", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 380, "gift": "Stanley 杯", "claimed": true, "note": ""}, {"id": 16, "bank": "HSBC", "product": "匯財金卡", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 700, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 17, "bank": "HSBC", "product": "Pulse銀聯雙幣", "applied_ym": "2026-06", "cancel_ym": "2027-08", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 1000, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 18, "bank": "富途", "product": "證券戶口", "applied_ym": "2026-07", "cancel_ym": "2027-08", "cooling_end_ym": "2028-09", "cancelled": false, "gift_amount": 1300, "gift": "惠康現金券", "claimed": true, "note": ""}, {"id": 19, "bank": "AE", "product": "AE Explorer", "applied_ym": "2026-07", "cancel_ym": "2027-08", "cooling_end_ym": "2028-09", "cancelled": false, "gift_amount": 500, "gift": "簽帳回贈", "claimed": false, "note": ""}, {"id": 20, "bank": "Mox", "product": "銀行戶口", "applied_ym": "2026-08", "cancel_ym": "2027-09", "cooling_end_ym": "2028-10", "cancelled": false, "gift_amount": 2500, "gift": "現金回贈", "claimed": true, "note": ""}, {"id": 21, "bank": "方德", "product": "證券戶口", "applied_ym": "2026-10", "cancel_ym": "2027-11", "cooling_end_ym": "2028-12", "cancelled": false, "gift_amount": 1800, "gift": "惠康現金券", "claimed": false, "note": "1000禮券+800現金回贈（原表截斷，待核對）"}, {"id": 22, "bank": "大象銀行", "product": "銀行戶口", "applied_ym": "2026-12", "cancel_ym": "2028-01", "cooling_end_ym": "2029-02", "cancelled": false, "gift_amount": 1220.22, "gift": "現金回贈", "claimed": false, "note": "Mr Miles 包括成功入金並留存有10…（原表截斷，待核對）"}, {"id": 23, "bank": "HSBC", "product": "Visa Signature", "applied_ym": null, "cancel_ym": null, "cooling_end_ym": null, "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": "未申請（原表申請日「-」）"}, {"id": 24, "bank": "Citiban", "product": "八達通", "applied_ym": null, "cancel_ym": null, "cooling_end_ym": null, "cancelled": false, "gift_amount": null, "gift": "", "claimed": false, "note": "未申請（原表申請日「-」）"}];
+let items=[],filter="全部",hide=false,demo=true;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ym=v=>v?v.replace("-","年")+"月":"—";
+const money=v=>hide?"***":"HK$"+Number(v||0).toLocaleString("en-HK",{minimumFractionDigits:2});
+function monthDiff(v){if(!v)return 999;const[y,m]=v.split("-").map(Number),n=new Date();return (y-n.getFullYear())*12+(m-(n.getMonth()+1))}
+function status(r){
+ if(!r.applied_ym)return"未申請";
+ if(r.cancelled)return monthDiff(r.cooling_end_ym)<=0?"可再申請":"冷河中";
+ if(monthDiff(r.cancel_ym)<=2)return"待取消";
+ return"進行中";
+}
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
+function toggleHide(){hide=!hide;$("hideBtn").textContent=hide?"顯示金額":"隱藏金額";render()}
+
+/* ---- Google Sheet (read-only, gviz JSONP like AutoBookeeping) ---- */
+function extractSheet(text){
+ const s=String(text||"").trim();
+ const m=s.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+ const gid=(s.match(/[#&?]gid=(\d+)/)||[])[1]||"";
+ if(m)return{id:m[1],gid};
+ if(/^[a-zA-Z0-9-_]{20,}$/.test(s))return{id:s,gid:""};
+ return null;
+}
+function saveSheet(){
+ const r=extractSheet($("sheetLink").value);
+ if(!r){toast("搵唔到 Google Sheet 連結，請貼上完整分享連結");return}
+ localStorage.setItem("wb_sheet_id",r.id);
+ if(r.gid)localStorage.setItem("wb_sheet_gid",r.gid);else localStorage.removeItem("wb_sheet_gid");
+ $("setupCard").hidden=true;loadSheet();
+}
+function changeSheet(){$("setupCard").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+function refresh(){if(localStorage.getItem("wb_sheet_id"))loadSheet();else loadDemo()}
+function loadSheet(silent){
+ const id=localStorage.getItem("wb_sheet_id");if(!id){loadDemo();return}
+ const gid=localStorage.getItem("wb_sheet_gid");
+ if(!silent)$("mode").textContent="讀取緊 Google Sheet…";
+ const cb="wbCb"+Date.now(),script=document.createElement("script");
+ const done=()=>{delete window[cb];script.remove()};
+ window[cb]=data=>{done();
+   try{items=parseGviz(data);demo=false;$("demoBanner").hidden=true;$("setupCard").hidden=true;
+     $("mode").textContent="已連接 Google Sheet · 只供查看，更新請喺 Sheet 改 · "+
+       new Date().toLocaleTimeString("zh-HK",{hour:"2-digit",minute:"2-digit",hour12:false})+" 更新";
+     render();}
+   catch(e){fail()}};
+ script.onerror=()=>{done();fail()};
+ script.src="https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+
+   "/gviz/tq?tqx=out:json;responseHandler:"+cb+"&headers=1"+(gid?"&gid="+encodeURIComponent(gid):"");
+ document.body.appendChild(script);
+}
+function fail(){
+ $("mode").textContent="讀取失敗，請檢查 Sheet 分享係咪 Anyone with the link → Viewer";
+ if(!items.length)loadDemo(true);
+ toast("讀唔到張 Sheet，請檢查分享設定");
+}
+function loadDemo(keepMode){
+ demo=true;items=structuredClone(SEED);
+ $("demoBanner").hidden=false;
+ if(!localStorage.getItem("wb_sheet_id"))$("setupCard").hidden=false;
+ if(!keepMode)$("mode").textContent="示範資料 · 未連接 Google Sheet";
+ render();
+}
+function cellText(c){if(!c)return"";return String(c.f??c.v??"").trim()}
+function parseYM(c){
+ if(!c)return null;
+ const v=c.v;
+ if(typeof v==="string"){const d=v.match(/Date\((\d+),(\d+),(\d+)\)/);
+   if(d)return d[1]+"-"+String(+d[2]+1).padStart(2,"0");}
+ const s=cellText(c);
+ if(!s||s==="-"||s==="—"||s==="–")return null;
+ let m=s.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);            // 2024年1月
+ if(m)return m[1]+"-"+String(+m[2]).padStart(2,"0");
+ m=s.match(/(\d{1,2})\s*月\s*(\d{4})/);                    // 1月2024
+ if(m)return m[2]+"-"+String(+m[1]).padStart(2,"0");
+ m=s.match(/(\d{4})[-\/.](\d{1,2})(?:[-\/.]\d{1,2})?/);  // 2024-01 / 2024/1/15
+ if(m)return m[1]+"-"+String(+m[2]).padStart(2,"0");
+ const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+ m=s.toLowerCase().match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{4})/);
+ if(m)return m[2]+"-"+String(months[m[1]]).padStart(2,"0");
+ m=s.toLowerCase().match(/(\d{4})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/);
+ if(m)return m[1]+"-"+String(months[m[2]]).padStart(2,"0");
+ return null;
+}
+function parseBool(c){
+ if(!c)return false;
+ if(c.v===true)return true;
+ const s=cellText(c);
+ if(!s||s==="-"||s==="—"||s.startsWith("未"))return false;
+ return /[✓✔☑●]/.test(s)||/^(已|是|yes|y|true|1|x)$/i.test(s);
+}
+function parseAmount(c){
+ if(!c)return null;
+ if(typeof c.v==="number")return c.v;
+ const n=parseFloat(cellText(c).replace(/[^0-9.\-]/g,""));
+ return isFinite(n)?n:null;
+}
+function parseGviz(data){
+ const table=data&&data.table;if(!table)throw new Error("No table");
+ const labels=(table.cols||[]).map(c=>String(c.label||"").trim());
+ const find=(test,fallback)=>{const i=labels.findIndex(test);return i>=0?i:fallback};
+ const col={
+  bank:find(x=>x.includes("銀行")||x.includes("平台"),0),
+  product:find(x=>x.includes("產品")||x.includes("信用卡"),1),
+  applied:find(x=>x.includes("申請"),2),
+  cancel:find(x=>x.includes("取消")&&!x.includes("已"),3),
+  cooling:find(x=>x.includes("冷河"),4),
+  cancelled:find(x=>x==="已"||x.includes("已取消"),5),
+  amount:find(x=>x.includes("金額"),6),
+  gift:find(x=>x.includes("禮品")&&!x.includes("金額"),7),
+  claimed:find(x=>x.includes("已領取")||x.includes("領取"),8),
+  note:find(x=>x.includes("備註")||/note/i.test(x),9)
+ };
+ const out=[];
+ for(const r of table.rows||[]){
+  const c=r.c||[];
+  const bank=cellText(c[col.bank]),product=cellText(c[col.product]);
+  if(!bank&&!product)continue;
+  if(/總計|合計|總數|total/i.test(bank+product))continue;
+  if(bank.includes("銀行")&&product.includes("產品"))continue;
+  out.push({bank,product,
+   applied_ym:parseYM(c[col.applied]),cancel_ym:parseYM(c[col.cancel]),
+   cooling_end_ym:parseYM(c[col.cooling]),cancelled:parseBool(c[col.cancelled]),
+   gift_amount:parseAmount(c[col.amount]),gift:cellText(c[col.gift]),
+   claimed:parseBool(c[col.claimed]),note:cellText(c[col.note])});
+ }
+ if(!out.length)throw new Error("Empty");
+ return out;
+}
+
+/* ---- render ---- */
+function render(){
+ const claimed=items.filter(r=>r.claimed).reduce((s,r)=>s+Number(r.gift_amount||0),0);
+ const un=items.filter(r=>!r.claimed&&r.gift_amount).reduce((s,r)=>s+Number(r.gift_amount),0);
+ $("claimedTotal").textContent=money(claimed);
+ $("heroSub").textContent="全部迎新總值 "+money(items.reduce((s,r)=>s+Number(r.gift_amount||0),0))+" · 共 "+items.length+" 項";
+ $("unclaimed").textContent=money(un);
+ $("active").textContent=items.filter(r=>["進行中","待取消"].includes(status(r))).length+" 項";
+ $("soon").textContent=items.filter(r=>status(r)==="待取消").length+" 項";
+ $("ready").textContent=items.filter(r=>status(r)==="可再申請").length+" 項";
+ const cats=["全部","進行中","待取消","冷河中","可再申請","未申請","未領取"];
+ $("chips").innerHTML=cats.map(c=>`<button class="chip ${filter===c?"on":""}" onclick="filter='${c}';render()">${c}</button>`).join("");
+ const q=$("q").value.trim().toLowerCase(),key=$("sort").value;
+ let list=items.filter(r=>(filter==="全部"||status(r)===filter||(filter==="未領取"&&!r.claimed&&r.gift_amount))
+   &&(!q||(r.bank+r.product+r.gift+r.note).toLowerCase().includes(q)));
+ const k={cancel:"cancel_ym",cooling:"cooling_end_ym",applied:"applied_ym"}[key];
+ list=list.slice().sort((a,b)=>key==="amount"?Number(b.gift_amount||0)-Number(a.gift_amount||0)
+   :String(a[k]||"9999").localeCompare(String(b[k]||"9999")));
+ $("list").innerHTML=list.length?list.map(r=>{const s=status(r);
+  const cls=s==="可再申請"?"green":s==="待取消"?"red":s==="未申請"?"grey":"";
+  return `<div class="item">${r.gift_amount?`<div class="amt mono">${money(r.gift_amount)}</div>`:""}
+  <h3>${esc(r.bank)} · ${esc(r.product)}</h3><span class="badge ${cls}">${s}</span>
+  ${r.claimed?'<span class="badge green">已領取</span>':r.gift_amount?'<span class="badge red">未領取</span>':""}
+  <div class="meta">申請 ${ym(r.applied_ym)} · 取消 ${ym(r.cancel_ym)} · 冷河結束 ${ym(r.cooling_end_ym)}
+  ${r.gift?`<br>禮品：${esc(r.gift)}`:""}${r.note?`<br>備註：${esc(r.note)}`:""}</div></div>`}).join("")
+  :'<div class="empty">冇符合嘅申請</div>';
+}
+if(localStorage.getItem("wb_sheet_id"))loadSheet();else loadDemo();
+setInterval(()=>{if(!demo&&localStorage.getItem("wb_sheet_id"))loadSheet(true)},60000);
+</script></body></html>

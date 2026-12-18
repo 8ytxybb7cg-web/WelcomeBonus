@@ -1,0 +1,15 @@
+{
+ "name": "迎新管家",
+ "short_name": "迎新管家",
+ "start_url": ".",
+ "display": "standalone",
+ "background_color": "#f6f1e7",
+ "theme_color": "#b45309",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
